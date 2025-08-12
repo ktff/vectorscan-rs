@@ -1,7 +1,11 @@
 use crate::error::{AsResult, Error};
 use bitflags::bitflags;
 use foreign_types::{foreign_type, ForeignType};
-use std::{ffi::CString, mem::MaybeUninit, ptr};
+use std::{
+    ffi::CString,
+    mem::MaybeUninit,
+    ptr::{self, NonNull},
+};
 use vectorscan_rs_sys as hs;
 
 foreign_type! {
@@ -229,6 +233,16 @@ impl Scratch {
             hs::hs_alloc_scratch(database.as_ptr(), scratch.as_mut_ptr())
                 .ok()
                 .map(|()| Scratch::from_ptr(scratch.assume_init()))
+        }
+    }
+
+    /// Resizes the scratch object to match the given database.
+    pub fn resize(&mut self, database: &Database) -> Result<(), Error> {
+        let mut ptr = self.0.as_ptr();
+        unsafe {
+            hs::hs_alloc_scratch(database.as_ptr(), &mut ptr as *mut _)
+                .ok()
+                .map(|()| self.0 = NonNull::new(ptr).expect("hs_alloc_scratch returned null"))
         }
     }
 

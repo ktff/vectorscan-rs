@@ -65,6 +65,26 @@ impl<'db> BlockScanner<'db> {
         })
     }
 
+    /// Create a new scanner with the given database and scratch
+    pub fn with_scratch(
+        db: &'db BlockDatabase,
+        mut scratch: wrapper::Scratch,
+    ) -> Result<Self, Error> {
+        scratch.resize(&db.inner)?;
+        Ok(Self { db, scratch })
+    }
+
+    /// Create a new scanner with the given database and scratch.
+    /// Scan will fail if the scratch is not compatible with the database.
+    pub fn with_scratch_unchecked(db: &'db BlockDatabase, scratch: wrapper::Scratch) -> Self {
+        Self { db, scratch }
+    }
+
+    /// Take the scratch object from this scanner
+    pub fn take_scratch(self) -> wrapper::Scratch {
+        self.scratch
+    }
+
     /// Scan the input using the given callback function
     ///
     /// The callback function takes 4 arguments and returns a `Scan` value.
